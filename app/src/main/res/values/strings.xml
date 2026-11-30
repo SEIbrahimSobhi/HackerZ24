@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">HACKER Z24</string>
+    <string name="app_name_dev">DeviceBindingPoC</string>
+
+    <!-- Drawer -->
+    <string name="menu">القائمة</string>
+    <string name="state_active">يعمل</string>
+    <string name="state_closed">مغلق</string>
+    <string name="activate_open">تفعيل وفتح</string>
+    <string name="close_active">إغلاق (يعمل)</string>
+    <string name="no_profile_selected">البروفايل المحدد: -</string>
+
+    <!-- Capture -->
+    <string name="capture_title">الالتقاط التلقائي نشط</string>
+    <string name="capture_hint">سجّل دخولك أو فعّل VPN أو أرسل البيانات وسيتم الحفظ والتفعيل تلقائيًا</string>
+
+    <!-- VPN -->
+    <string name="vpn_title">VPN الالتقاط المدمج</string>
+    <string name="vpn_notification_title">التقاط ربط الجهاز</string>
+    <string name="vpn_notification_text">VPN الالتقاط نشط — يعترض الشبكة محليًا لقراءة جلستك</string>
+    <string name="vpn_prepare_explanation">التطبيق هيشغّل VPN محلي يقرا بياناتك أنت فقط. البيانات لا تغادر الجهاز. المطلوب منك تحميل شهادة CA وتثبيتها يدويًا.</string>
+
+    <string name="cert_download">تحميل شهادة الـ CA</string>
+    <string name="cert_install">تثبيت الشهادة</string>
+    <string name="cert_install_help">ثبّتها من: الإعدادات ← الأمان ← تشفير وبيانات الاعتماد ← تثبيت شهادة ← شهادة CA. أنت مسؤول عن إزالتها بعد الانتهاء.</string>
+
+    <string name="drawer_vpn">تشغيل VPN الالتقاط (متقدم)</string>
+    <string name="drawer_logs">سجل العمليات</string>
+
+    <string name="warning_secrets_title">تحذير أمني</string>
+    <string name="warning_secrets">الملف المُصدَّر يحتوي رموز جهاز وكوكيز (واختياريًا رقم قومي وكلمة مرور). من يحصل عليه يمكنه استعادة جلستك. شاركه بحذر، ولا تشارك كلمة المرور. التطبيق لا يرسل شيئًا لأي خادم خارجي.</string>
+</resources>

@@ -1,0 +1,18 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+        // tun2socks / hev-socks5-tunnel native artifacts, if you add them:
+        // maven { url 'https://jitpack.io' }
+    }
+}
+rootProject.name = "HackerZ24"
+include ':app'

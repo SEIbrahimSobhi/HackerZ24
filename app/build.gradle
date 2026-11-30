@@ -1,0 +1,82 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.example.devicebindingpoc'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.example.devicebindingpoc"
+        minSdk 26                 // VpnService + adaptive icons + Android Keystore AES/GCM baseline
+        targetSdk 35
+        versionCode 3
+        versionName "3.0.0"
+        resourceConfigurations += ["ar", "en"]
+
+        // No test runner shipped; add androidx.test if you add instrumentation tests.
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
+            debuggable true
+        }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Signing intentionally NOT configured here. Provide your own keystore in CI / local.properties.
+            // signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+
+    buildFeatures { viewBinding = true }
+
+    testOptions { unitTests.isReturnDefaultValues = true }
+
+    packaging { resources { excludes += ['META-INF/*.kotlin_module', 'META-INF/DEPENDENCIES'] } }
+}
+
+dependencies {
+    // AndroidX
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.activity:activity-ktx:1.9.3'
+    implementation 'androidx.core:core-ktx:1.13.1'
+    implementation 'androidx.drawerlayout:drawerlayout:1.2.0'
+    implementation 'androidx.fragment:fragment-ktx:1.8.3'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.6'
+    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.6'
+    implementation 'com.google.android.material:material:1.12.0'
+
+    // Coroutines (used by repository + proxy)
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
+
+    // Security: EncryptedSharedPreferences + Keystore helpers (optional; we also ship our own AES-GCM crypto)
+    implementation 'androidx.security:security-crypto:1.1.0-alpha06'
+
+    // ---- MITM / VPN (the new built-in capture feature) ----
+    // Android has NO public API to CREATE X.509 certificates. BouncyCastle is required to
+    // generate the local CA and per-host leaf certificates.
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.78.1'
+    implementation 'org.bouncycastle:bcpkix-jdk18on:1.78.1'
+
+    // A raw VpnService gives you a TUN fd of raw IP packets. You must turn that into TCP streams.
+    // Do NOT reimplement a TCP/IP stack in app code for production. Pick ONE proven native tunnel, e.g.:
+    //   implementation 'com.github.heiher:hev-socks5-tunnel:...'   // tun2socks-style
+    //   // or package a `libtun2socks.so` (badvpn) under app/src/main/jniLibs/<abi>/
+    // and feed it a local SOCKS5 proxy that our MitmProxyServer exposes. See docs/VPN_CAPTURE.md.
+    // implementation 'com.github.jni:tun2socks:...'   // TODO(verify): add a pinned, reviewed dependency
+
+    // Tests
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'   // Android org.json is a stub in local unit tests
+}

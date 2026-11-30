@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- No cleartext anywhere by default. -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+            <!-- Trust user-installed CAs so OUR OWN app can run through our built-in MITM,
+                 and so a user-installed CA works. NOTE: this does not force other apps to trust it. -->
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+
+    <!-- Cleartext ONLY to the loopback local bridge. -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

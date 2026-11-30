@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Profile JSON exports (temporary, granted read permission). -->
+    <cache-path name="shared_profiles" path="profiles/" />
+    <!-- CA certificate export for the user to install. -->
+    <cache-path name="ca" path="ca/" />
+</paths>

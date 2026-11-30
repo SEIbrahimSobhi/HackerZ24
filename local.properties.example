@@ -1,0 +1,3 @@
+# Copy this file to "local.properties" (NOT committed) and set your Android SDK location.
+# Or export ANDROID_HOME. Do NOT commit local.properties.
+sdk.dir=/home/YOU/android-sdk
