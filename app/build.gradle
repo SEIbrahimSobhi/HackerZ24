@@ -43,18 +43,7 @@ android {
 
     testOptions { unitTests { returnDefaultValues = true } }
 
-    packaging {
-        resources {
-            excludes += [
-                'META-INF/*.kotlin_module',
-                'META-INF/DEPENDENCIES',
-                'META-INF/versions/9/OSGI-INF/MANIFEST.MF',   // BouncyCastle multi-release dup
-                'META-INF/OSGI-INF/MANIFEST.MF',
-                'META-INF/versions/**/OSGI-INF/**',
-                'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/AL2.0', 'META-INF/LGPL2.1'
-            ]
-        }
-    }
+    packaging { resources { excludes += ['META-INF/*.kotlin_module', 'META-INF/DEPENDENCIES'] } }
 }
 
 dependencies {

@@ -1,8 +1,6 @@
 package com.example.devicebindingpoc.ui
 
 import android.annotation.SuppressLint
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -53,7 +51,6 @@ class MainActivity : AppCompatActivity() {
     private val autoCaptureArmed = AtomicBoolean(false)
     private var autoSavedThisCycle = false
     private var updatingTabsProgrammatically = false
-    private var lastProcessedClipboardText = ""
 
     // ---- components ----
     private lateinit var repo: ProfileRepository
@@ -71,9 +68,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var progressBar: ProgressBar
     private lateinit var webView: android.webkit.WebView
     private lateinit var adapter: ArrayAdapter<String>
-    private lateinit var clipboardManager: ClipboardManager
     private var bridge: LocalBridgeServer? = null
-    private var clipboardListenerRegistered = false
     private val bridgeToken: String = UUID.randomUUID().toString()
     private lateinit var vpnController: CaptureVpnController
 
@@ -88,17 +83,6 @@ class MainActivity : AppCompatActivity() {
     private val vpnPrepareLauncher: ActivityResultLauncher<Intent> =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { vpnController.start() }
 
-    private val clipboardListener = ClipboardManager.OnPrimaryClipChangedListener {
-        if (!autoCaptureArmed.get()) return@OnPrimaryClipChangedListener
-        val text = readClipboardText()
-        if (text.isNotBlank() && text != lastProcessedClipboardText) {
-            lastProcessedClipboardText = text
-            CaptureParser.parseSmartProfileText(text, currentUserAgent(), profiles.size + 1, homeUrl, "clipboard")?.let { p ->
-                runOnUiThread { saveAndActivateImportedProfile(p, "تم السحب والحفظ والتفعيل تلقائياً من الحافظة (${p.name})") }
-            }
-        }
-    }
-
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -106,7 +90,6 @@ class MainActivity : AppCompatActivity() {
 
         repo = ProfileRepository(this)
         vpnController = CaptureVpnController(applicationContext)
-        clipboardManager = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
 
         drawerLayout = findViewById(R.id.drawerLayout)
         spinner = findViewById(R.id.profileSpinner)
@@ -166,19 +149,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        registerClipboardWatch()
-        if (autoCaptureArmed.get()) {
-            val currentClip = readClipboardText()
-            if (currentClip.isNotBlank() && currentClip != lastProcessedClipboardText) {
-                lastProcessedClipboardText = currentClip
-                CaptureParser.parseSmartProfileText(currentClip, currentUserAgent(), profiles.size + 1, homeUrl, "clipboard")?.let {
-                    saveAndActivateImportedProfile(it, "تم السحب والحفظ والتفعيل تلقائياً (${it.name})")
-                }
-            }
-        }
+        // NOTE: clipboard auto-pull (Smart-Paste) removed permanently. Capture is automatic via WebView + built-in VPN/Chrome.
     }
 
-    override fun onDestroy() { unregisterClipboardWatch(); bridge?.stop(); super.onDestroy() }
+    override fun onDestroy() { bridge?.stop(); super.onDestroy() }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); handleIncomingIntent(intent) }
 
@@ -211,25 +185,6 @@ class MainActivity : AppCompatActivity() {
             val imported = repo.parseSingleProfile(content) ?: run { Toast.makeText(this, "تعذر قراءة الملف", Toast.LENGTH_SHORT).show(); return }
             saveAndActivateImportedProfile(imported, "تم استيراد وحفظ وتفعيل البروفايل: ${imported.name}")
         } catch (_: Exception) { Toast.makeText(this, "تعذر قراءة الملف", Toast.LENGTH_SHORT).show() }
-    }
-
-    private fun startBrowserAutoCaptureFlow() {
-        val currentClip = readClipboardText()
-        if (currentClip.isNotBlank() && currentClip != lastProcessedClipboardText) {
-            CaptureParser.parseSmartProfileText(currentClip, currentUserAgent(), profiles.size + 1, homeUrl, "clipboard")?.let {
-                lastProcessedClipboardText = currentClip; saveAndActivateImportedProfile(it, "تم السحب والحفظ والتفعيل تلقائياً (${it.name})"); return
-            }
-        }
-        activateAutoCaptureMode(openLoginNow = false, showBrowserHelper = true)
-        val snippet = BookmarkletFactory.extractorSnippet(localBridgePort, bridgeToken, homeUrl)
-        AlertDialog.Builder(this)
-            .setTitle("سحب تلقائي من المتصفح داخل ${getString(R.string.app_name)}")
-            .setMessage("التطبيق في وضع الاستقبال التلقائي. 1) نسخ الكود وفتح المتصفح. 2) شغّل الكود داخل المتصفح بحسابك. 3) يُسحب ويُحفظ ويُفعّل تلقائيًا.")
-            .setPositiveButton("نسخ الكود وفتح المتصفح") { _, _ ->
-                clipboardManager.setPrimaryClip(ClipData.newPlainText(BookmarkletFactory.NAME, snippet))
-                addLog("نسخ كود السحب التلقائي وفتح المتصفح")
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(homeUrl)))
-            }.setNegativeButton("إغلاق", null).show()
     }
 
     private fun activateAutoCaptureMode(openLoginNow: Boolean, showBrowserHelper: Boolean) {
@@ -383,7 +338,6 @@ class MainActivity : AppCompatActivity() {
             if (session.isSessionActive) { session.setInactive(clearWebView = true); updateActivationUi(); Toast.makeText(this, "تم إغلاق الجلسة (مغلق)", Toast.LENGTH_SHORT).show() }
             else { val selected = profiles.getOrNull(spinner.selectedItemPosition); if (selected == null) { Toast.makeText(this, "لا يوجد بروفايل محدد للتفعيل", Toast.LENGTH_SHORT).show(); return@setOnClickListener }; session.activate(selected, onLoaded = { updateActivationUi() }); addLog("تم تفعيل وفتح بروفايل: ${selected.name}") }
         }
-        findViewById<Button>(R.id.drawerSmartPaste).setOnClickListener { drawerLayout.closeDrawer(GravityCompat.START); startBrowserAutoCaptureFlow() }
         findViewById<Button>(R.id.drawerRecapture).setOnClickListener { drawerLayout.closeDrawer(GravityCompat.START); activateAutoCaptureMode(true, false) }
         findViewById<Button>(R.id.drawerVpnStart).setOnClickListener { drawerLayout.closeDrawer(GravityCompat.START); startVpnCapture() }
         findViewById<Button>(R.id.drawerCertDownload).setOnClickListener { drawerLayout.closeDrawer(GravityCompat.START); downloadCaCertificate() }
@@ -422,10 +376,6 @@ class MainActivity : AppCompatActivity() {
         if (selectIndex != null && selectIndex in profiles.indices) { spinner.setSelection(selectIndex); tvDrawerProfileInfo.text = "البروفايل المحدد: ${profiles[selectIndex].name}" }
     }
 
-    // ---------------- clipboard ----------------
-    private fun registerClipboardWatch() { if (!clipboardListenerRegistered) { clipboardManager.addPrimaryClipChangedListener(clipboardListener); clipboardListenerRegistered = true } }
-    private fun unregisterClipboardWatch() { if (clipboardListenerRegistered) { clipboardManager.removePrimaryClipChangedListener(clipboardListener); clipboardListenerRegistered = false } }
-    private fun readClipboardText(): String = clipboardManager.primaryClip?.getItemAt(0)?.text?.toString()?.trim().orEmpty()
     private fun currentUserAgent(): String = webView.settings.userAgentString ?: DeviceProfile.DEFAULT_USER_AGENT
 
     // ---------------- persistence ----------------
