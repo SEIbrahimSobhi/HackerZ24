@@ -41,7 +41,7 @@ android {
 
     buildFeatures { viewBinding = true }
 
-    testOptions { unitTests.isReturnDefaultValues = true }
+    testOptions { unitTests { returnDefaultValues = true } }
 
     packaging { resources { excludes += ['META-INF/*.kotlin_module', 'META-INF/DEPENDENCIES'] } }
 }
